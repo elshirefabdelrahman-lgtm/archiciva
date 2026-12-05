@@ -85,7 +85,7 @@ export function layout({
   noindex = false,
 }) {
   const canonical = abs(path);
-  const assetVersion = path === "/" ? "20261202-map-video-1" : "20261113-admin-1";
+  const assetVersion = path === "/" ? "20261205-location-pair-2" : "20261113-admin-1";
   const all = [
     {
       "@context": "https://schema.org",
