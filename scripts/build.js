@@ -43,7 +43,7 @@ const finalizeHtml=(html,route)=>{
   const baseHref=depth?"../".repeat(depth):"./";
   const fileNavigation=`<script>if(location.protocol==="file:"){document.addEventListener("click",function(event){const link=event.target.closest("a[href]");if(!link)return;const raw=link.getAttribute("href");if(!raw||raw.startsWith("http")||raw.startsWith("mailto:")||raw.startsWith("tel:")||raw.startsWith("#"))return;event.preventDefault();const clean=raw.replace(/^\\//,"").split("#")[0].split("?")[0];const target=clean===""?"index.html":clean.endsWith("/")?clean+"index.html":clean;location.href=new URL(target,document.baseURI).href;});}</script>`;
   for(const slug of hiddenCategoryPaths){const escaped=slug.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');html=html.replace(new RegExp(`<a\\b[^>]*href="/${escaped}/"[^>]*>[\\s\\S]*?</a>`,'g'),'');}
-  return html
+  let output = html
   .replace("<head>",`<head><base href="${baseHref}">${fileNavigation}`)
   .replace('<a href="/about/">من نحن</a></nav>', '<a href="/about/">من نحن</a><a href="/wholesale/">بيع جملة للتجار وأصحاب المشاريع</a></nav>')
   .replace('<a href="/privacy/">الخصوصية</a></div>', '<a href="/privacy/">الخصوصية</a><a href="/wholesale/">بيع جملة للتجار وأصحاب المشاريع</a></div>')
@@ -57,7 +57,7 @@ const finalizeHtml=(html,route)=>{
   .replace(/<span class="policy-number">0([1-7])<\/span>/g,(_,number)=>`<span class="policy-icon">${policyIcons[number]}</span>`)
   .replace('<a class="social-link" href="https://www.tiktok.com/',`${extraSocialLinks}<a class="social-link" href="https://www.tiktok.com/`)
   .replace('</main>',route==='/custom-design/'?'</main>':`</main>${customOrderCta}${route==='/'?homeLocationVideo:''}`)
-  .replace(/<div class="container hero__content">[\s\S]*?<\/div><\/section><section class="category-strip/, '<div class="container hero__content"><img class="hero__logo" src="/assets/images/brand/archiciva-mark-transparent.webp" width="210" height="154" alt="شعار شركة تشييد العمارة العربية"><div class="hero__copy"><h1>تشييد العمارة العربية</h1><strong class="hero__tagline">نصنع الجمال في كل مساحة</strong><div class="hero__services" aria-label="خدمات ومنتجات الشركة"><span>مراكن</span><span>شلالات</span><span>نوافير</span><span>لاند سكيب</span><span>تنسيق حدائق</span></div><div class="hero__actions"><a class="button hero__primary" href="/products/">اكتشف منتجاتنا</a><a class="button button--glass" href="/product-finder/">ساعدني أختار</a></div></div></div></section><section class="category-strip')
+  .replace(/<div class="container hero__content">[\s\S]*?<\/div><\/section><section class="category-strip/, '<div class="container hero__content"><img class="hero__logo" src="/assets/images/brand/archiciva-mark-transparent.webp" width="210" height="154" alt="شعار شركة تشييد العمارة العربية"><div class="hero__copy"><h1>تشييد العمارة العربية</h1><strong class="hero__tagline">نصنع الجمال في كل مساحة</strong></div><div class="hero__services" aria-label="خدمات ومنتجات الشركة"><span>مراكن</span><span>شلالات</span><span>نوافير</span><span>لاند سكيب</span><span>تنسيق حدائق</span></div></div><div class="home-hero-bridge"><a class="button hero__primary" href="products/">اكتشف منتجاتنا</a><a class="button button--glass" href="product-finder/">ساعدني أختار</a></div></section><section class="category-strip')
   .replace(/<div class="section-heading"><div><span class="eyebrow">تجربة واضحة<\/span><h2>اختيار أسهل من أول نظرة<\/h2><\/div><\/div>/,'')
   .replace(/<div class="benefits">[\s\S]*?<\/div><\/div><\/section><section class="whatsapp-cta">/,`<div class="benefits"><article><span class="benefit-icon">${benefitIcons.expertise}</span><h3>خبرة واحترافية</h3><p>تنفيذ منظم يراعي تفاصيل العمل وجودة النتيجة.</p></article><article><span class="benefit-icon">${benefitIcons.services}</span><h3>خدمات متكاملة</h3><p>من التصميم والتجهيز إلى تنسيق عناصر المساحة.</p></article><article><span class="benefit-icon">${benefitIcons.design}</span><h3>تصاميم عصرية</h3><p>حلول متنوعة تناسب طبيعة المساحة واحتياج العميل.</p></article><article><span class="benefit-icon">${benefitIcons.quality}</span><h3>جودة في التنفيذ</h3><p>اهتمام بالخامات والتفاصيل في كل مرحلة.</p></article></div></div></section><section class="whatsapp-cta">`)
   .replace(/<span class="eyebrow">01<\/span><h2>نبذة عن الشركة<\/h2>/g,`<span class="about-card-icon">${benefitIcons.quality}</span><h2>نبذة عن الشركة</h2>`)
@@ -69,6 +69,20 @@ const finalizeHtml=(html,route)=>{
   .replace(/href="\/"/g,'href="index.html"')
   .replace(/(href|src)="\/(?!\/)/g,'$1="')
   .replace(/([", ])\/assets\//g,"$1assets/");
+  if(route==="/"){
+    const featuredStart=output.indexOf('<section class="section container trending-section">');
+    if(featuredStart>=0){
+      const featuredEnd=output.indexOf('</section>',featuredStart)+10;
+      if(featuredEnd>=10){
+        const featured=output.slice(featuredStart,featuredEnd);
+        output=output.slice(0,featuredStart)+output.slice(featuredEnd);
+        const heroStart=output.indexOf('<section class="hero">');
+        const heroEnd=output.indexOf('</section>',heroStart)+10;
+        if(heroStart>=0&&heroEnd>=10) output=output.slice(0,heroEnd)+featured+output.slice(heroEnd);
+      }
+    }
+  }
+  return output;
 };
 const write=(route,html)=>{const target=path.join(dist,route.replace(/^\//,""));ensure(target);fs.writeFileSync(path.join(target,"index.html"),finalizeHtml(html,route));};
 const copy=(source,target)=>{ensure(path.dirname(target));fs.copyFileSync(source,target);};
@@ -77,6 +91,7 @@ fs.rmSync(dist,{recursive:true,force:true});ensure(dist);
 fs.writeFileSync(path.join(dist,'catalog-hash.txt'),crypto.createHash('sha256').update(JSON.stringify({products,categories,categoryGroups})).digest('hex')+'\n');
 copy(path.join(root,"source-assets/video/archiciva-ad.mp4"),path.join(dist,"assets/video/archiciva-ad.mp4"));
 copy(path.join(root,"source-assets/video/location-map.mp4"),path.join(dist,"assets/video/location-map.mp4"));
+copy(path.join(root,"source-assets/video/site-cover.mp4"),path.join(dist,"assets/video/site-cover.mp4"));
 copy(path.join(root,"src/styles/main.css"),path.join(dist,"assets/styles/main.css"));
 copy(path.join(root,"src/styles/overrides.css"),path.join(dist,"assets/styles/overrides.css"));
 await bundle({entryPoints:[path.join(root,"src/scripts/app.js"),path.join(root,"src/scripts/admin.js")],bundle:true,format:"esm",outdir:path.join(dist,"assets/scripts"),target:"es2022",supported:{"template-literal":false},minify:true});
