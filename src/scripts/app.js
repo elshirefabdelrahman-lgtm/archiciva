@@ -1,4 +1,19 @@
 import { loadCatalog } from "../data/catalog-client.js";
+
+const startHeroVideo = () => {
+  const video = document.querySelector(".hero__video");
+  if (!video || document.hidden) return;
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  const playback = video.play();
+  playback?.catch(() => {});
+};
+startHeroVideo();
+window.addEventListener("pageshow", startHeroVideo);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) startHeroVideo();
+});
 document.head.insertAdjacentHTML(
   "beforeend",
   "<style>[hidden]{display:none!important}</style>",
