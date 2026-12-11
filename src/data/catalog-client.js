@@ -16,6 +16,12 @@ export function imageUrl(i) {
   if (i.bucket === "legacy") return i.path;
   return `${config.url}/storage/v1/object/public/catalog-public/${i.path.split("/").map(encodeURIComponent).join("/")}`;
 }
+export function mediaUrl(media) {
+  if (!media?.path) return "";
+  if (media.bucket === "legacy") return media.path;
+  if (media.bucket !== "catalog-public") return "";
+  return `${config.url}/storage/v1/object/public/catalog-public/${media.path.split("/").map(encodeURIComponent).join("/")}`;
+}
 export async function loadCatalog() {
   const response = await fetch(config.url + "/rest/v1/rpc/get_store_catalog", {
     method: "POST",
@@ -97,6 +103,9 @@ export async function loadCatalog() {
       dimensions: options[0]?.dimensions || r.details.dimensions || {},
       displayImage: gallery[0] ? imageUrl(gallery[0]) : "",
       gallery: gallery.map((i) => ({ ...i, url: imageUrl(i) })),
+      productVideo: r.details.productVideo?.path
+        ? { ...r.details.productVideo, url: mediaUrl(r.details.productVideo) }
+        : null,
       colorOptions: variants,
       availableColors: variants.map((c) => c.name),
       sizeOptions: options,

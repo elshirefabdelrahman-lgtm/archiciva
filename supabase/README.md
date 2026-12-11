@@ -4,7 +4,7 @@ Project: `archiciva-dev` (`krbzqvogldbvlsdadshp`). The storefront uses a public 
 
 ## Installed schema
 
-Apply migrations in filename order to an empty project using Dashboard → SQL Editor. Each migration is transactional and intended to run once. On this project migrations 001–004, the initial import and the named administrator bootstrap have been applied. Do not rerun schema creation against the existing tables.
+Apply migrations in filename order to an empty project using Dashboard → SQL Editor. Each migration is transactional and intended to run once. On this project migrations 001–005, the initial import and the named administrator bootstrap have been applied. Apply migration 006 to enable optional product videos. Do not rerun schema creation against the existing tables.
 
 `bootstrap-admin.sql` verifies the existing Auth user's UUID and email before granting catalog administration. Administrators cannot grant themselves membership through the browser. Creating a new administrator requires a reviewed SQL operation. Never store passwords here.
 
@@ -25,6 +25,8 @@ New images go into the private `catalog-drafts` bucket. Administrators preview t
 The 191 optimized original product images were uploaded under immutable SHA-256 paths and verified after upload. Original local source assets and legacy website URLs remain intact. `prepare-media-import.js` generates a temporary local-only uploader under ignored `dist/dev-import/`; a full build removes that page. Do not sync that helper page to production.
 
 The archived products `AC-95c3406f` and `AC-71a9c844` and the hidden category `planters/admin-verification-category` are internal UI verification fixtures. The product was temporarily published only for a local route, gallery and checkout test, then archived before production publication. Its test pictures contain copies of existing catalog images; some copies are public because the publication path was tested. Neither fixture is part of the 191 published originals.
+
+Optional product videos are stored as `details.productVideo` JSON (`bucket`, `path`, and `mimeType`) and use the existing private drafts and public published Storage buckets. Apply `migrations/006_product_videos.sql` in SQL Editor once before enabling video uploads in the admin. It adds MP4 to each bucket's allowed MIME types and raises the bucket limit to 50 MiB; existing admin-only Storage policies remain in place. Videos are copied from private drafts into the public bucket only when a product is published, and the storefront renders a video player below the product gallery when a published product has a video.
 
 ## Storefront and deployment
 

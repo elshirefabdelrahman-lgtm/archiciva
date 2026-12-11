@@ -24,6 +24,7 @@ let rows = [],
   colors = [],
   sizes = [],
   images = [],
+  productVideo = null,
   busy = false,
   dirty = false;
 const check = (r) => {
@@ -295,6 +296,9 @@ async function editProduct(id, saved = null) {
     : [[], [], []];
   await Promise.all(images.map(async i => { i.preview = await preview(i); }));
   const d = current.details;
+  productVideo = d.productVideo?.path ? { ...d.productVideo } : null;
+  const videoPreview = productVideo ? await preview(productVideo) : "";
+  const videoEditor = `<section class="admin-product-video"><h3>فيديو تفصيلي للمنتج (اختياري)</h3><p>ارفع فيديو MP4 حتى 50 ميجابايت. سيظهر أسفل صور المنتج في صفحته.</p><div id="product-video-preview">${videoPreview ? `<video controls playsinline preload="metadata" src="${esc(videoPreview)}" aria-label="معاينة فيديو المنتج"></video>` : "<p>لا يوجد فيديو مضاف حاليًا.</p>"}</div><label>إضافة أو استبدال فيديو المنتج<input id="product-video-upload" type="file" accept="video/mp4,.mp4"></label><button type="button" id="remove-product-video" class="button button--outline">إزالة الفيديو</button></section>`;
   const host = document.querySelector("#product-editor");
   host.innerHTML = `<form id="edit-form" class="admin-editor"><header><h2>${esc(current.name || "إضافة منتج جديد")}</h2><p>اكتب بيانات المنتج، أضف صوره، ثم اضغط حفظ.</p></header><div class="admin-form-grid">${field("اسم المنتج", "name", current.name, "text", 'required maxlength="200"')}<label>القسم<select name="category_id" required>${categories
     .filter(
@@ -317,7 +321,7 @@ async function editProduct(id, saved = null) {
     )
     .join(
       "",
-    )}</select></label></div>${field("مكان المنتج في كل المنتجات", "storePosition", (current.version ? current.sort_order : rows.filter(p=>p.status==="published").length) + 1, "number", 'required min="1" max="1000000" step="1"')}<p>هذا مكان المنتج وسط كل المنتجات: 1 في البداية، و5 ينقله للمكان الخامس ويزيح الباقي تلقائيًا. الموبايل يعرض منتجين في الصف، والكمبيوتر حتى أربعة. داخل القسم يظهر بنفس الترتيب النسبي.</p>${area("وصف المنتج", "description", d.description)}<section><h3>الألوان</h3><div id="edit-colors"></div><button type="button" id="add-color" class="button button--outline">إضافة لون</button></section><section><h3>المقاسات والأبعاد</h3><p>اترك البعد غير المناسب فارغًا. كل الأسعار حاليًا على مستوى المنتج.</p><div id="edit-sizes"></div><button type="button" id="add-size" class="button button--outline">إضافة مقاس</button></section><section><h3>صور المنتج وصور الألوان</h3><p>اختر اللون المناسب تحت كل صورة، وحدّد الصورة الرئيسية. استخدم الأسهم لترتيب الصور.</p><label>لون الصور الجديدة<select id="upload-color"><option value="">صور عامة للمنتج</option></select></label><label>إضافة صور من جهازك — حتى 10 ميجابايت للصورة<input id="image-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div id="edit-images" class="admin-media"></div></section><div class="admin-save"><button class="button" type="submit">حفظ المنتج</button><button class="button button--outline" type="button" id="archive-product">حذف من المتجر (قابل للاستعادة)</button><button class="button button--outline" type="button" id="check-publication">هل ظهر التعديل في الموقع؟</button><span id="save-state"></span></div></form>`;
+    )}</select></label></div>${field("مكان المنتج في كل المنتجات", "storePosition", (current.version ? current.sort_order : rows.filter(p=>p.status==="published").length) + 1, "number", 'required min="1" max="1000000" step="1"')}<p>هذا مكان المنتج وسط كل المنتجات: 1 في البداية، و5 ينقله للمكان الخامس ويزيح الباقي تلقائيًا. الموبايل يعرض منتجين في الصف، والكمبيوتر حتى أربعة. داخل القسم يظهر بنفس الترتيب النسبي.</p>${area("وصف المنتج", "description", d.description)}<section><h3>الألوان</h3><div id="edit-colors"></div><button type="button" id="add-color" class="button button--outline">إضافة لون</button></section><section><h3>المقاسات والأبعاد</h3><p>اترك البعد غير المناسب فارغًا. كل الأسعار حاليًا على مستوى المنتج.</p><div id="edit-sizes"></div><button type="button" id="add-size" class="button button--outline">إضافة مقاس</button></section><section><h3>صور المنتج وصور الألوان</h3><p>اختر اللون المناسب تحت كل صورة، وحدّد الصورة الرئيسية. استخدم الأسهم لترتيب الصور.</p><label>لون الصور الجديدة<select id="upload-color"><option value="">صور عامة للمنتج</option></select></label><label>إضافة صور من جهازك — حتى 10 ميجابايت للصورة<input id="image-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div id="edit-images" class="admin-media"></div></section>${videoEditor}<div class="admin-save"><button class="button" type="submit">حفظ المنتج</button><button class="button button--outline" type="button" id="archive-product">حذف من المتجر (قابل للاستعادة)</button><button class="button button--outline" type="button" id="check-publication">هل ظهر التعديل في الموقع؟</button><span id="save-state"></span></div></form>`;
   document.querySelector("#check-publication").onclick = () =>
     run(async () => {
       const r = await fetch("/catalog-version.json", { cache: "no-store" });
@@ -407,6 +411,42 @@ async function editProduct(id, saved = null) {
       }
       message("تم رفع الصور. احفظ المنتج لاعتماد روابطها.");
     });
+  };
+  document.querySelector("#product-video-upload").onchange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    run(async () => {
+      if (file.type !== "video/mp4" || file.size > 50 * 1024 * 1024)
+        throw Error("ارفع فيديو بصيغة MP4 وحجم لا يتجاوز 50 ميجابايت.");
+      message("جارٍ رفع فيديو المنتج…");
+      const path = `${current.id}/${crypto.randomUUID()}.mp4`;
+      check(
+        await db.storage
+          .from("catalog-drafts")
+          .upload(path, file, { contentType: "video/mp4", upsert: false }),
+      );
+      productVideo = { bucket: "catalog-drafts", path, mimeType: "video/mp4" };
+      const url = await preview(productVideo);
+      const previewHost = document.querySelector("#product-video-preview");
+      previewHost.replaceChildren();
+      const video = document.createElement("video");
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.src = url;
+      video.setAttribute("aria-label", "معاينة فيديو المنتج");
+      previewHost.append(video);
+      dirty = true;
+      message("تم رفع الفيديو. اضغط حفظ المنتج لاعتماده في صفحة المنتج.");
+    });
+  };
+  document.querySelector("#remove-product-video").onclick = () => {
+    productVideo = null;
+    const previewHost = document.querySelector("#product-video-preview");
+    previewHost.replaceChildren(Object.assign(document.createElement("p"), { textContent: "لا يوجد فيديو مضاف حاليًا." }));
+    document.querySelector("#product-video-upload").value = "";
+    dirty = true;
+    message("تم تحديد إزالة الفيديو. اضغط حفظ المنتج للتنفيذ.");
   };
   document.querySelector("#archive-product").onclick = () => {
     form.elements.status.value = "archived";
@@ -579,8 +619,25 @@ async function saveProduct() {
         i.preview=await preview(i);
       }
     }));
+    if (productVideo?.bucket === "catalog-drafts") {
+      const result = await db.storage
+        .from("catalog-drafts")
+        .copy(productVideo.path, productVideo.path, {
+          destinationBucket: "catalog-public",
+        });
+      if (result.error && !/already exists|duplicate/i.test(result.error.message))
+        throw result.error;
+      productVideo = { ...productVideo, bucket: "catalog-public" };
+    }
   }
   const details = { ...current.details };
+  details.productVideo = productVideo
+    ? {
+        bucket: productVideo.bucket,
+        path: productVideo.path,
+        mimeType: "video/mp4",
+      }
+    : null;
   for (const key of [
     "description",
     "shortDescription",

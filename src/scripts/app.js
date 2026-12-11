@@ -187,6 +187,25 @@ if (detail) {
     info.querySelector("h1").textContent = p.name;
     info.querySelector(".product-price").innerHTML = pricing(p);
     info.querySelector(".lead").textContent = p.shortDescription;
+    const videoBlock = document.querySelector("[data-product-video]");
+    if (videoBlock) {
+      videoBlock.replaceChildren();
+      videoBlock.hidden = !p.productVideo?.url;
+      if (p.productVideo?.url) {
+        const heading = document.createElement("h2");
+        heading.textContent = "فيديو تفصيلي عن المنتج";
+        const video = document.createElement("video");
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.setAttribute("aria-label", "فيديو تفصيلي عن " + p.name);
+        const source = document.createElement("source");
+        source.src = p.productVideo.url;
+        source.type = "video/mp4";
+        video.append(source);
+        videoBlock.append(heading, video);
+      }
+    }
     if (p.contentEdited) {
       const article = document.querySelector(".product-tabs article");
       article.innerHTML =
